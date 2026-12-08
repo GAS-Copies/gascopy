@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GAS File Copier by Wina</title>
+<meta name="claude:search" content="Alat untuk mengunggah ZIP, TXT, atau HTML lalu menampilkan setiap file dengan tombol salin nama dan salin isi untuk ditempel ke Google Apps Script. File yang sudah disalin diberi warna hijau dan penanda progres. Mirip file extractor atau code copier.">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1a1d21;--muted:#6a7280;--line:#e1e4e8;--accent:#1a73e8;--accent-t:#fff;--ok:#188038;--code:#f1f3f5;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15171a;--card:#1e2124;--text:#e8eaed;--muted:#9aa0a6;--line:#33373c;--accent:#8ab4f8;--accent-t:#0b1a33;--ok:#81c995;--code:#272b2f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15171a;--card:#1e2124;--text:#e8eaed;--muted:#9aa0a6;--line:#33373c;--accent:#8ab4f8;--accent-t:#0b1a33;--ok:#81c995;--code:#272b2f;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 20px}
+#drop{border:2px dashed var(--line);border-radius:14px;background:var(--card);padding:28px 16px;text-align:center;cursor:pointer;transition:.15s}
+#drop.over,#drop:hover{border-color:var(--accent)}
+#drop b{display:block;font-size:16px;margin-bottom:4px}
+#drop span{color:var(--muted);font-size:13px}
+input[type=file]{display:none}
+#msg{color:var(--muted);font-size:13px;margin-top:10px}
+.panel{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:14px 0 10px;margin-top:8px}
+#count{font-size:15px;font-weight:600;margin:0 0 8px}
+#count.all{color:var(--ok)}
+.prog{height:8px;background:var(--code);border-radius:99px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--ok);transition:width .25s}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.tools input[type=search]{flex:1;min-width:130px;font:inherit;font-size:13px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+.seg button.on{background:var(--accent);color:var(--accent-t);border-color:var(--accent)}
+.file{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;transition:background .2s,border-color .2s}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.name{font-weight:600;font-size:16px;font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all;flex:1;min-width:140px}
+.badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--code);color:var(--muted)}
+.badge.warn{background:#fce8b2;color:#7a4b00}
+.path{color:var(--muted);font-size:12px;margin:2px 0 10px;word-break:break-all}
+button{font:inherit;font-size:13px;font-weight:600;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:7px 12px;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-t);border-color:var(--accent)}
+button.done{background:var(--ok)!important;border-color:var(--ok)!important;color:#fff!important}
+button:active{transform:scale(.97)}
+.tick{display:none;color:var(--ok);font-weight:700;font-size:20px;line-height:1}
+.file.complete{background:color-mix(in srgb,var(--ok) 16%,var(--card));border-color:var(--ok);box-shadow:0 0 0 1px var(--ok)}
+.file.complete .tick{display:inline}
+.file.complete .name{color:var(--ok)}
+.file.complete .badge{background:color-mix(in srgb,var(--ok) 20%,var(--card));color:var(--ok)}
+details{margin-top:10px}
+summary{cursor:pointer;color:var(--muted);font-size:13px}
+pre{background:var(--code);border-radius:8px;padding:10px;max-height:260px;overflow:auto;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:8px 0 0;white-space:pre}
+.tip{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:20px;color:var(--muted);font-size:13px}
+.tip b{color:var(--text)}
+.by-s{font-size:13px;font-weight:600;color:var(--accent);margin-left:6px}
+.by{text-align:center;color:var(--muted);font-size:13px;margin-top:28px}
+.by b{color:var(--text)}
+#install{margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+  <h1>GAS File Copier <small class="by-s">by Wina</small></h1>
+  <p class="sub">Upload file ZIP, TXT, atau HTML. Salin nama dan isi tiap file dengan satu klik, lalu tempel ke Google Apps Script.</p>
+
+  <div id="drop" tabindex="0">
+    <b>Klik atau seret file ke sini</b>
+    <span>.zip · .txt · .html · .gs · .js · .json (boleh banyak file sekaligus)</span>
+  </div>
+  <input id="inp" type="file" multiple accept=".zip,.txt,.html,.htm,.gs,.js,.json,.css,.md">
+  <div id="msg"></div>
+
+  <div id="listWrap" hidden>
+    <div class="panel">
+      <div id="count"></div>
+      <div class="prog"><i id="bar"></i></div>
+      <div class="tools">
+        <input id="q" type="search" placeholder="Cari nama file…">
+        <span class="seg">
+          <button data-f="all" class="on">Semua</button>
+          <button data-f="todo">Belum</button>
+          <button data-f="done">Selesai</button>
+        </span>
+        <button id="next">Berikutnya ▸</button>
+        <button id="reset">Reset tanda</button>
+        <button id="clear">Hapus semua</button>
+      </div>
+    </div>
+    <div id="list"></div>
+  </div>
+
+  <div class="tip"><b>Cara pakai di editor Apps Script:</b> klik <b>+</b> di samping Files, pilih Script atau HTML, tempel nama yang disalin (tanpa ekstensi, GAS menambahkannya sendiri), lalu buka file itu dan tempel isinya. Kartu berubah <b>hijau</b> setelah nama dan isi sama-sama disalin. Tombol <b>Berikutnya</b> melompat ke file yang belum selesai.</div>
+  <p class="by">Dibuat oleh <b>Wina</b></p>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(function(){
+var TEXT = ["gs","js","html","htm","txt","json","css","md","csv","xml","ts"];
+var $ = function(id){ return document.getElementById(id); };
+var drop = $("drop"), inp = $("inp"), list = $("list"), wrap = $("listWrap");
+var count = $("count"), bar = $("bar"), msg = $("msg"), q = $("q");
+var items = [], filter = "all", saved = {};
+try { saved = JSON.parse(localStorage.getItem("gasfc") || "{}") || {}; } catch(e){ saved = {}; }
+
+function key(it){ return it.path + "|" + it.content.length; }
+function persist(){
+  var o = {};
+  items.forEach(function(it){ if (it.nameDone || it.contentDone) o[key(it)] = [it.nameDone ? 1 : 0, it.contentDone ? 1 : 0]; });
+  saved = o;
+  try { localStorage.setItem("gasfc", JSON.stringify(o)); } catch(e){}
+}
+function isDone(it){ return it.nameDone && it.contentDone; }
+
+function info(path){
+  var base = path.split("/").pop();
+  var dot = base.lastIndexOf(".");
+  var stem = dot > 0 ? base.slice(0, dot) : base;
+  var ext = dot > 0 ? base.slice(dot + 1).toLowerCase() : "";
+  if (base.toLowerCase() === "appsscript.json") return {copyName: "appsscript", type: "Manifest"};
+  if (ext === "gs" || ext === "js" || ext === "ts") return {copyName: stem, type: "Script (.gs)"};
+  if (ext === "html" || ext === "htm") return {copyName: stem, type: "HTML"};
+  return {copyName: stem, type: ext ? ext.toUpperCase() : "Teks"};
+}
+function isText(name){
+  var d = name.lastIndexOf(".");
+  return d < 0 || TEXT.indexOf(name.slice(d + 1).toLowerCase()) > -1;
+}
+function fmt(n){ return n < 1024 ? n + " B" : (n / 1024).toFixed(1) + " KB"; }
+
+function copy(text, btn, label, cb){
+  function ok(){
+    btn.classList.add("done"); btn.textContent = "Tersalin ✓";
+    if (cb) cb();
+    setTimeout(function(){ btn.classList.remove("done"); btn.textContent = label + " ✓"; }, 1400);
+  }
+  function fallback(){
+    var t = document.createElement("textarea");
+    t.value = text; t.style.position = "fixed"; t.style.opacity = "0";
+    document.body.appendChild(t); t.focus(); t.select();
+    try { document.execCommand("copy"); ok(); } catch(e){ btn.textContent = "Gagal"; }
+    document.body.removeChild(t);
+  }
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(ok, fallback);
+  } else { fallback(); }
+}
+
+function updateAll(){
+  var done = items.filter(isDone).length, n = items.length;
+  var all = n > 0 && done === n;
+  count.className = all ? "all" : "";
+  count.textContent = all ? "✓ Semua " + n + " file sudah disalin" : n + " file · " + done + " selesai · " + (n - done) + " belum";
+  bar.style.width = (n ? done / n * 100 : 0) + "%";
+  var term = q.value.trim().toLowerCase();
+  items.forEach(function(it){
+    var okF = filter === "all" || (filter === "done") === isDone(it);
+    var okQ = !term || it.path.toLowerCase().indexOf(term) > -1;
+    it.el.hidden = !(okF && okQ);
+    it.el.classList.toggle("complete", isDone(it));
+    it.b1.textContent = it.nameDone ? "Salin nama ✓" : "Salin nama";
+    it.b2.textContent = it.contentDone ? "Salin isi ✓" : "Salin isi";
+    it.b3.textContent = isDone(it) ? "Batal tandai" : "Tandai selesai";
+  });
+}
+
+function build(it, dupes){
+  var i = info(it.path);
+  var card = document.createElement("div"); card.className = "file"; it.el = card;
+  var row = document.createElement("div"); row.className = "row";
+  var tick = document.createElement("span"); tick.className = "tick"; tick.textContent = "✓";
+  var nm = document.createElement("div"); nm.className = "name"; nm.textContent = i.copyName;
+  var bd = document.createElement("span"); bd.className = "badge"; bd.textContent = i.type;
+  row.append(tick, nm, bd);
+  if (dupes[i.copyName + i.type] > 1) {
+    var w = document.createElement("span"); w.className = "badge warn"; w.textContent = "nama kembar"; w.title = "Ada file lain dengan nama dan tipe yang sama";
+    row.append(w);
+  }
+  it.b1 = document.createElement("button");
+  it.b2 = document.createElement("button"); it.b2.className = "primary";
+  it.b3 = document.createElement("button");
+  it.b1.onclick = function(){ copy(i.copyName, it.b1, "Salin nama", function(){ it.nameDone = true; persist(); updateAll(); }); };
+  it.b2.onclick = function(){ copy(it.content, it.b2, "Salin isi", function(){ it.contentDone = true; persist(); updateAll(); }); };
+  it.b3.onclick = function(){ var v = !isDone(it); it.nameDone = it.contentDone = v; persist(); updateAll(); };
+  row.append(it.b1, it.b2, it.b3);
+
+  var p = document.createElement("div"); p.className = "path";
+  p.textContent = it.path + " · " + fmt(it.content.length) + " · " + it.content.split("\n").length + " baris";
+  var d = document.createElement("details");
+  var s = document.createElement("summary"); s.textContent = "Lihat isi";
+  var pre = document.createElement("pre");
+  pre.textContent = it.content.slice(0, 20000) + (it.content.length > 20000 ? "\n… (pratinjau dipotong, tombol Salin isi tetap menyalin semuanya)" : "");
+  d.append(s, pre);
+  card.append(row, p, d);
+  list.appendChild(card);
+}
+
+function render(){
+  list.innerHTML = "";
+  wrap.hidden = items.length === 0;
+  var dupes = {};
+  items.forEach(function(it){ var i = info(it.path), k = i.copyName + i.type; dupes[k] = (dupes[k] || 0) + 1; });
+  items.forEach(function(it){ build(it, dupes); });
+  updateAll();
+}
+
+function add(path, content){
+  var it = {path: path, content: content, nameDone: false, contentDone: false};
+  var s = saved[key(it)];
+  if (s) { it.nameDone = !!s[0]; it.contentDone = !!s[1]; }
+  items.push(it);
+}
+
+async function handle(files){
+  msg.textContent = "Membaca file…";
+  var skipped = 0;
+  for (var f of Array.from(files)) {
+    try {
+      if (/\.zip$/i.test(f.name)) {
+        var zip = await JSZip.loadAsync(f);
+        for (var n of Object.keys(zip.files)) {
+          var e = zip.files[n];
+          if (e.dir || n.indexOf("__MACOSX") > -1 || /(^|\/)\./.test(n)) continue;
+          if (!isText(n)) { skipped++; continue; }
+          add(n, await e.async("string"));
+        }
+      } else if (isText(f.name)) {
+        add(f.name, await f.text());
+      } else { skipped++; }
+    } catch (err) { msg.textContent = "Gagal membaca " + f.name; return; }
+  }
+  items.sort(function(a, b){ return a.path.localeCompare(b.path); });
+  msg.textContent = skipped ? skipped + " file non-teks dilewati." : "";
+  render();
+}
+
+drop.onclick = function(){ inp.click(); };
+drop.onkeydown = function(e){ if (e.key === "Enter" || e.key === " ") inp.click(); };
+inp.onchange = function(){ handle(inp.files); inp.value = ""; };
+["dragenter","dragover"].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add("over"); }); });
+["dragleave","drop"].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove("over"); }); });
+drop.addEventListener("drop", function(e){ handle(e.dataTransfer.files); });
+
+document.querySelectorAll(".seg button").forEach(function(b){
+  b.onclick = function(){
+    filter = b.getAttribute("data-f");
+    document.querySelectorAll(".seg button").forEach(function(x){ x.classList.toggle("on", x === b); });
+    updateAll();
+  };
+});
+q.oninput = updateAll;
+$("next").onclick = function(){
+  var t = items.filter(function(it){ return !isDone(it) && !it.el.hidden; })[0];
+  if (t) { t.el.scrollIntoView({behavior: "smooth", block: "center"}); }
+};
+$("reset").onclick = function(){ items.forEach(function(it){ it.nameDone = it.contentDone = false; }); persist(); updateAll(); };
+$("clear").onclick = function(){ items = []; msg.textContent = ""; render(); };
+})();
+</script>
+</body>
+</html>
